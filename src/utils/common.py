@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 from pathlib import Path
 from typing import Any, Dict
 
@@ -11,6 +13,25 @@ import yaml
 SRC_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = SRC_DIR.parent
 LANGUAGE_SUFFIXES = ("_zh", "_en")
+_ENV_VAR_PATTERN = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-(.*?))?\}")
+
+
+def expand_env_vars(value: Any) -> Any:
+    """Expand ${VAR} and ${VAR:-default} in config values recursively."""
+    if isinstance(value, dict):
+        return {key: expand_env_vars(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [expand_env_vars(item) for item in value]
+    if not isinstance(value, str):
+        return value
+
+    def replace(match: re.Match[str]) -> str:
+        name, default = match.groups()
+        if name in os.environ:
+            return os.environ[name]
+        return default if default is not None else match.group(0)
+
+    return _ENV_VAR_PATTERN.sub(replace, value)
 
 
 def resolve_project_path(path_str: str | Path) -> Path:
@@ -29,7 +50,7 @@ def load_yaml_config(path: Path | None = None) -> Dict[str, Any]:
     if not config_path.exists():
         raise FileNotFoundError(f"未找到配置文件: {config_path}")
     with config_path.open("r", encoding="utf-8") as fp:
-        data = yaml.safe_load(fp) or {}
+        data = expand_env_vars(yaml.safe_load(fp) or {})
     if not isinstance(data, dict):
         raise ValueError("配置文件内容必须是 JSON/YAML 字典结构。")
     return data
@@ -73,6 +94,7 @@ __all__ = [
     "SRC_DIR",
     "append_language_suffix",
     "apply_language_suffix",
+    "expand_env_vars",
     "load_yaml_config",
     "resolve_project_path",
     "save_json",

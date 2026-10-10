@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any, Dict, Set, Tuple
 
-from .utils.common import load_yaml_config, resolve_project_path, save_json
+from .utils.common import expand_env_vars, load_yaml_config, resolve_project_path, save_json
 from .utils.dataset_paths import resolve_dataset_paths
 from .utils.logger import get_ot_logger
 from .utils.ontology_graph import Edge, OntologyGraph, load_schema_file, schema_dict_to_graph
@@ -172,7 +172,7 @@ def _embedding_model_name(eval_cfg: Dict, for_backend: str | None = None) -> str
     if backend == "ollama":
         ollama_cfg = _ollama_cfg(eval_cfg)
         return str(ollama_cfg.get("model") or eval_cfg.get("emb_model") or "bge-m3")
-    return str(eval_cfg.get("emb_model") or "models/bge-m3")
+    return str(eval_cfg.get("emb_model") or expand_env_vars("${MODEL_ROOT:-models}/bge-m3"))
 
 
 def _ollama_base_url(eval_cfg: Dict) -> str:
