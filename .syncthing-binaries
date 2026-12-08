@@ -1,0 +1,5 @@
+# Syncthing allow list, read by local-tools tools/syncthing_repo_ignores.py.
+# Lines starting with / are paths in this repo that sync between wan-asus and wan-y9000p through Syncthing
+# even though git ignores them; everything else syncs through git only.
+/paper
+/prompt.txt
